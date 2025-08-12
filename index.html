@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en" >
+<head>
+  <meta charset="UTF-8">
+  <title>Untitled</title>
+  
+
+</head>
+<body>
+<!-- partial:index.partial.html -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mi Vida — Panel Personal</title>
+
+<!-- Google API (para Google Calendar) -->
+<script src="https://apis.google.com/js/api.js"></script>
+
+<style>
+:root{
+  --bg:#0f1320; --fg:#e9ecf1; --muted:#a8b2c1;
+  --card:#161b2e; --acc:#6ee7b7; --acc2:#60a5fa; --danger:#ef4444; --warn:#f59e0b;
+  --ok:#22c55e; --shadow:0 8px 24px rgba(0,0,0,.35);
+}
+.light{
+  --bg:#f6f8fc; --fg:#0f1320; --muted:#4b5563;
+  --card:#ffffff; --shadow:0 8px 24px rgba(2,6,23,.08);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--fg);line-height:1.45}
+header{
+  position:sticky;top:0;z-index:10;background:linear-gradient(180deg, rgba(0,0,0,.35), transparent), var(--bg);
+  backdrop-filter:saturate(1.2) blur(8px); padding:18px 14px; border-bottom:1px solid rgba(255,255,255,.06)
+}
+.header-row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h1[contenteditable]{outline:2px dashed transparent;padding:4px 8px;border-radius:8px}
+h1[contenteditable]:focus{outline-color:var(--acc)}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+button, .btn{
+  background:var(--card); color:var(--fg); border:1px solid rgba(255,255,255,.08);
+  padding:10px 12px;border-radius:10px;cursor:pointer;box-shadow:var(--shadow);transition:.2s;
+}
+button:hover{transform:translateY(-1px);border-color:rgba(255,255,255,.18)}
+.btn-primary{background:linear-gradient(135deg, var(--acc2), #8b5cf6);border:none;color:#fff}
+.container{padding:18px;max-width:1150px;margin:auto}
+.grid{display:grid; gap:14px; grid-template-columns:repeat(12,1fr);}
+.card{
+  grid-column:span 6; background:var(--card); border:1px solid rgba(255,255,255,.06);
+  border-radius:14px; padding:14px; box-shadow:var(--shadow); min-height:120px;
+}
+.card h3{margin:0 0 10px 0;font-size:1.05rem;display:flex;align-items:center;gap:8px}
+small.muted{color:var(--muted)}
+.full{grid-column:1/-1}
+.third{grid-column:span 4}
+.quarter{grid-column:span 3}
+.flex{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.input, textarea, select{
+  width:100%; background:transparent; color:var(--fg); border:1px solid rgba(255,255,255,.12);
+  border-radius:10px; padding:10px; outline:none;
+}
+textarea{min-height:80px;resize:vertical}
+.list{display:flex;flex-direction:column;gap:8px}
+.list .row{
+  display:flex; gap:8px; align-items:center; background:rgba(255,255,255,.03);
+  padding:8px;border-radius:10px; border:1px dashed rgba(255,255,255,.1)
+}
+.list .row[draggable="true"]{cursor:grab}
+.badge{font-size:.75rem;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--muted)}
+.kpi{display:flex;gap:16px;flex-wrap:wrap}
+.kpi div{background:rgba(255,255,255,.05);padding:10px 12px;border-radius:10px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:8px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left}
+progress{width:100%;height:10px}
+label{font-size:.9rem;color:var(--muted)}
+.habits{display:grid;grid-template-columns:140px repeat(7,1fr);gap:6px;align-items:center}
+.habits .day{aspect-ratio:1/1;border:1px solid rgba(255,255,255,.12);border-radius:8px;display:grid;place-items:center;cursor:pointer}
+.habits .day.on{background:var(--ok);color:#04120a;border-color:transparent}
+.note-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.note{background:#fffbe6;color:#2b2b2b;border:1px solid #f2e8a0;border-radius:10px;padding:10px;min-height:80px}
+footer{padding:30px 18px;color:var(--muted);text-align:center}
+@media (max-width:960px){
+  .card{grid-column:1/-1}
+  .note-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:560px){
+  .note-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body class="">
+<header>
+  <div class="header-row">
+    <div>
+      <h1 id="title" contenteditable="true">Mi Vida — <span class="badge">haz clic para renombrar</span></h1>
+      <small class="muted">Panel personal. Todo se guarda automáticamente en tu dispositivo.</small>
+    </div>
+    <div class="tools">
+      <button id="toggleTheme">🌗 Modo</button>
+      <button id="exportBtn" class="btn">⬇️ Exportar</button>
+      <label class="btn" style="margin:0;">
+        ⬆️ Importar <input id="importInput" type="file" accept="application/json" style="display:none">
+      </label>
+      <button id="printBtn">🖨️ Imprimir / PDF</button>
+      <button id="resetBtn" style="background:#1f2937;color:#fff;border-color:#000">🧹 Reset</button>
+    </div>
+  </div>
+</header>
+
+<!-- Panel de Integraciones -->
+<section class="container">
+  <article class="card full" id="integraciones">
+    <h3>🔗 Integraciones & Calendario</h3>
+    <div class="flex">
+      <button class="btn" id="gapiConnect">🔐 Conectar Google</button>
+      <label class="btn" style="margin:0;">
+        <input type="checkbox" id="autoGoogle" style="margin-right:6px"> Auto‑sync a Google
+      </label>
+      <label class="btn" style="margin:0;">
+        <input type="checkbox" id="autoICS" style="margin-right:6px"> Auto‑descargar .ics
+      </label>
+      <button class="btn" id="downloadMasterICS">📥 Descargar .ics maestro</button>
+    </div>
+    <small class="muted">
+      Google añade directo en tu calendario principal. El .ics funciona con Apple Calendar (importar) o iCloud si lo
+      alojas como “webcal://” para suscripción.
+    </small>
+  </article>
+</section>
+
+<div class="container">
+  <section class="grid">
+    <!-- PERFIL -->
+    <article class="card third" data-key="perfil">
+      <h3>👤 Perfil</h3>
+      <div class="list">
+        <input class="input" data-field="nombre" placeholder="Tu nombre completo">
+        <input class="input" data-field="rol" placeholder="Rol actual (p. ej., Diseñador UX / Estudiante)">
+        <textarea class="input" data-field="bio" placeholder="Breve bio / propósito de vida"></textarea>
+      </div>
+    </article>
+
+    <!-- METAS -->
+    <article class="card third" data-key="metas">
+      <h3>🎯 Metas (12 semanas)</h3>
+      <div class="kpi">
+        <div><label>Progreso global</label><progress max="100" value="0" data-field="progreso"></progress></div>
+        <div><label>Fecha objetivo</label><input class="input" type="date" data-field="deadline"></div>
+      </div>
+      <div class="list" id="metasList"></div>
+      <div class="flex">
+        <input class="input" id="metaInput" placeholder="Añade una meta concreta…">
+        <button class="btn-primary" id="addMeta">Agregar</button>
+      </div>
+    </article>
+
+    <!-- AGENDA -->
+    <article class="card third" data-key="agenda">
+      <h3>🗓️ Agenda</h3>
+      <div class="flex">
+        <input class="input" type="date" id="agendaDate">
+        <input class="input" id="agendaText" placeholder="Evento / recordatorio">
+        <button class="btn" id="addAgenda">Añadir</button>
+      </div>
+      <table id="agendaTable">
+        <thead><tr><th>Fecha</th><th>Evento</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </article>
+
+    <!-- HÁBITOS -->
+    <article class="card full" data-key="habitos">
+      <h3>✅ Hábitos (esta semana)</h3>
+      <div class="list" id="habitsList"></div>
+      <div class="flex">
+        <input class="input" id="habitInput" placeholder="Nuevo hábito (p. ej., beber 2L de agua)">
+        <button class="btn" id="addHabit">Agregar</button>
+      </div>
+      <small class="muted">Toca los días para marcar cumplimiento.</small>
+    </article>
+
+    <!-- FINANZAS -->
+    <article class="card third" data-key="finanzas">
+      <h3>💰 Finanzas rápidas</h3>
+      <div class="flex">
+        <select class="input" id="mesSelect"></select>
+        <input class="input" type="number" id="ingreso" placeholder="Ingreso del mes">
+        <input class="input" type="number" id="gasto" placeholder="Gasto del mes">
+        <button class="btn" id="addFin">Añadir</button>
+      </div>
+      <table id="finTable"><thead><tr><th>Mes</th><th>Ingresos</th><th>Gastos</th><th>Saldo</th><th></th></tr></thead><tbody></tbody></table>
+      <div class="kpi">
+        <div>Saldo total: <b id="saldoTotal">0</b></div>
+        <div>Ahorro %: <b id="ahorroPct">0%</b></div>
+      </div>
+    </article>
+
+    <!-- SALUD -->
+    <article class="card third" data-key="salud">
+      <h3>🩺 Salud</h3>
+      <div class="kpi">
+        <div>💧 Agua: <b id="aguaVal">0</b> vasos</div>
+        <div>🙂 Estado de ánimo: 
+          <select class="input" id="mood">
+            <option>😄 Excelente</option><option>🙂 Bien</option><option>😐 Normal</option><option>🙁 Bajo</option><option>😣 Estrés</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex">
+        <button class="btn" id="aguaMas">+1 vaso</button>
+        <button class="btn" id="aguaMenos">-1</button>
+      </div>
+      <textarea class="input" data-field="saludNotas" placeholder="Sueño, ejercicio, síntomas, etc."></textarea>
+    </article>
+
+    <!-- PROYECTOS (KANBAN) -->
+    <article class="card third" data-key="proyectos">
+      <h3>🧩 Proyectos</h3>
+      <div class="flex">
+        <input class="input" id="projInput" placeholder="Nueva tarea/proyecto">
+        <button class="btn" id="addProj">Añadir</button>
+      </div>
+      <div class="flex" style="align-items:flex-start">
+        <div class="list" id="todo" style="flex:1;min-height:120px"><h4>Por hacer</h4></div>
+        <div class="list" id="doing" style="flex:1;min-height:120px"><h4>En progreso</h4></div>
+        <div class="list" id="done" style="flex:1;min-height:120px"><h4>Hecho</h4></div>
+      </div>
+    </article>
+
+    <!-- LECTURAS / IDEAS -->
+    <article class="card third" data-key="ideas">
+      <h3>📚 Lecturas & Ideas</h3>
+      <textarea class="input" data-field="ideas" placeholder="Notas de libros, artículos, ideas sueltas…"></textarea>
+    </article>
+
+    <!-- VIAJES -->
+    <article class="card third" data-key="viajes">
+      <h3>🧳 Viajes</h3>
+      <div class="flex">
+        <input class="input" id="destInput" placeholder="Destino">
+        <input class="input" id="fechaViaje" type="date">
+        <button class="btn" id="addViaje">Añadir</button>
+      </div>
+      <table id="viajeTable"><thead><tr><th>Destino</th><th>Fecha</th><th></th></tr></thead><tbody></tbody></table>
+      <label>Checklist</label>
+      <div class="list" id="packList"></div>
+      <div class="flex">
+        <input class="input" id="packInput" placeholder="Añadir ítem (pasaporte, cargador…)">
+        <button class="btn" id="addPack">Agregar</button>
+      </div>
+    </article>
+
+    <!-- CONTACTOS CLAVE -->
+    <article class="card third" data-key="contactos">
+      <h3>🧑‍🤝‍🧑 Contactos clave</h3>
+      <div class="flex">
+        <input class="input" id="contactName" placeholder="Nombre">
+        <input class="input" id="contactInfo" placeholder="Tel / Email / Nota">
+        <button class="btn" id="addContact">Añadir</button>
+      </div>
+      <table id="contactTable"><thead><tr><th>Nombre</th><th>Info</th><th></th></tr></thead><tbody></tbody></table>
+    </article>
+
+    <!-- DOCUMENTOS -->
+    <article class="card third" data-key="docs">
+      <h3>🗂️ Documentos & Links</h3>
+      <div class="flex">
+        <input class="input" id="docTitle" placeholder="Título">
+        <input class="input" id="docUrl" placeholder="URL (https://…)">
+        <button class="btn" id="addDoc">Añadir</button>
+      </div>
+      <div class="list" id="docList"></div>
+    </article>
+
+    <!-- CHECKLIST DIARIO -->
+    <article class="card quarter" data-key="daily">
+      <h3>🧭 Checklist diario</h3>
+      <div class="list" id="dailyList"></div>
+      <div class="flex">
+        <input class="input" id="dailyInput" placeholder="Añadir hábito/tarea diaria">
+        <button class="btn" id="addDaily">Agregar</button>
+      </div>
+    </article>
+
+    <!-- NOTAS RÁPIDAS -->
+    <article class="card full" data-key="notas">
+      <h3>📝 Notas rápidas</h3>
+      <div class="note-grid" id="notes"></div>
+      <div class="flex">
+        <button class="btn" id="addNote">+ Nota</button>
+        <button class="btn" id="clearNotes">Borrar notas</button>
+      </div>
+    </article>
+  </section>
+</div>
+
+<footer>
+  Hecho para ti. Modo offline, datos locales, exportación JSON.
+</footer>
+
+<script>
+(()=>{
+
+const KEY = "miVidaApp_v1";
+const $ = (sel, root=document)=>root.querySelector(sel);
+const $$ = (sel, root=document)=>Array.from(root.querySelectorAll(sel));
+
+const state = load() || {
+  title: 'Mi Vida',
+  theme: 'dark',
+  autoGoogle: false,
+  autoICS: false,
+  perfil:{},
+  metas:{progreso:0, deadline:'', items:[]},
+  agenda:[],
+  habitos:[],
+  finanzas:{},
+  salud:{agua:0, mood:'🙂 Bien', saludNotas:''},
+  proyectos:{todo:[], doing:[], done:[]},
+  ideas:'',
+  viajes:{destinos:[], pack:[]},
+  contactos:[],
+  docs:[],
+  daily:[],
+  notas:[]
+};
+
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY)); }catch(e){ return null; } }
+
+// THEME
+const body = document.body;
+if(state.theme==='light') body.classList.add('light');
+$("#toggleTheme").onclick=()=>{
+  body.classList.toggle('light');
+  state.theme = body.classList.contains('light')?'light':'dark';
+  save();
+};
+
+// TITLE
+const titleEl = $("#title");
+titleEl.innerHTML = state.title + ' — <span class="badge">haz clic para renombrar</span>';
+titleEl.addEventListener('input', e=>{ 
+  state.title = e.target.textContent.trim() || 'Mi Vida'; 
+  document.title = state.title; save();
+});
+
+// EXPORT/IMPORT/PRINT/RESET
+$("#exportBtn").onclick=()=>{
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `mi-vida-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+};
+$("#importInput").onchange = (e)=>{
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{ 
+    try{
+      const data = JSON.parse(reader.result);
+      localStorage.setItem(KEY, JSON.stringify(data));
+      location.reload();
+    }catch(err){ alert('Archivo inválido'); }
+  };
+  reader.readAsText(file);
+};
+$("#printBtn").onclick=()=>window.print();
+$("#resetBtn").onclick=()=>{
+  if(confirm('Esto borrará todos tus datos locales. ¿Continuar?')){
+    localStorage.removeItem(KEY); location.reload();
+  }
+};
+
+// ======== INTEGRACIONES / CALENDARIO ========
+const CAL_TZ = 'America/Santiago';
+const DEFAULT_DURATION_MIN = 60;
+
+// ⚠️ Reemplaza por tu Client ID de OAuth (Web) creado en Google Cloud
+const GOOGLE_CONFIG = {
+  CLIENT_ID: 'TU_CLIENT_ID.apps.googleusercontent.com',
+  API_KEY: '', // opcional
+  SCOPES: 'https://www.googleapis.com/auth/calendar.events',
+  DISCOVERY_DOC: 'https://www.googleapis.com/discovery/v1/apis/calendar/v3/rest'
+};
+
+let gapiReady = false;
+let gapiAuthed = false;
+
+function loadGapi(){
+  if(typeof gapi === 'undefined') return;
+  gapi.load('client:auth2', async () => {
+    await gapi.client.init({
+      apiKey: GOOGLE_CONFIG.API_KEY || undefined,
+      discoveryDocs: [GOOGLE_CONFIG.DISCOVERY_DOC],
+      clientId: GOOGLE_CONFIG.CLIENT_ID,
+      scope: GOOGLE_CONFIG.SCOPES
+    });
+    gapiReady = true;
+    gapiAuthed = gapi.auth2.getAuthInstance().isSignedIn.get();
+  });
+}
+loadGapi();
+
+$('#gapiConnect').onclick = async ()=>{
+  if(!gapiReady){ alert('Cargando Google API, intenta de nuevo en 2 segundos.'); return; }
+  try{
+    await gapi.auth2.getAuthInstance().signIn();
+    gapiAuthed = true; alert('✅ Conectado a Google Calendar');
+  }catch(e){
+    console.warn(e); alert('No se pudo conectar.');
+  }
+};
+
+const autoGoogle = $('#autoGoogle');
+const autoICS = $('#autoICS');
+
+autoGoogle.checked = !!state.autoGoogle; autoICS.checked = !!state.autoICS;
+autoGoogle.oninput = ()=>{ state.autoGoogle = autoGoogle.checked; save(); };
+autoICS.oninput = ()=>{ state.autoICS = autoICS.checked; save(); };
+
+$('#downloadMasterICS').onclick = ()=>{
+  const ics = buildMasterICSFromState();
+  downloadText('mi-vida-master.ics', ics);
+};
+
+// Utilidad: descarga texto como archivo
+function downloadText(filename, text){
+  const blob = new Blob([text], {type:'text/calendar;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename; a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// Convierte fecha "YYYY-MM-DD" a rango con hora por defecto, en ISO
+function toGoogleDateTimeRange(dateStr, durationMin = DEFAULT_DURATION_MIN){
+  const startLocal = new Date(dateStr + 'T09:00:00'); // 09:00 local
+  const endLocal = new Date(startLocal.getTime() + durationMin*60*1000);
+  return {
+    start: { dateTime: startLocal.toISOString(), timeZone: CAL_TZ },
+    end:   { dateTime: endLocal.toISOString(),   timeZone: CAL_TZ }
+  };
+}
+
+// Crea evento en Google
+async function addEventToGoogle({title, date, durationMin, description, location}){
+  if(!gapiReady || !gapiAuthed) return false;
+  const when = toGoogleDateTimeRange(date, durationMin);
+  const body = {
+    summary: title || '(Sin título)',
+    description: description || '',
+    location: location || '',
+    start: when.start,
+    end: when.end
+  };
+  try{
+    await gapi.client.calendar.events.insert({calendarId:'primary', resource: body});
+    return true;
+  }catch(e){
+    console.error('Google insert error', e);
+    return false;
+  }
+}
+
+// ==== .ICS ====
+function icsEscape(s=''){ return String(s).replace(/\\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;'); }
+function formatICSDate(dateStr){ return dateStr.replace(/-/g,''); }
+function buildICSEvent({title, date, durationMin, description, location}){
+  const dt = formatICSDate(date);
+  return [
+    'BEGIN:VEVENT',
+    `UID:${crypto.randomUUID()}`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+Z$/,'Z')}`,
+    `DTSTART;VALUE=DATE:${dt}`,
+    `DTEND;VALUE=DATE:${dt}`,
+    `SUMMARY:${icsEscape(title||'(Sin título)')}`,
+    description ? `DESCRIPTION:${icsEscape(description)}` : '',
+    location ? `LOCATION:${icsEscape(location)}` : '',
+    'END:VEVENT'
+  ].filter(Boolean).join('\r\n');
+}
+function buildMasterICSFromState(){
+  const lines = [
+    'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MiVida//ES','CALSCALE:GREGORIAN','METHOD:PUBLISH'
+  ];
+  (state.agenda||[]).forEach(ev=>{
+    lines.push(buildICSEvent({title:ev.text, date:ev.date, description:'Agenda', durationMin:DEFAULT_DURATION_MIN}));
+  });
+  ((state.viajes && state.viajes.destinos) || []).forEach(v=>{
+    lines.push(buildICSEvent({title:`Viaje: ${v.dest}`, date:v.fecha||new Date().toISOString().slice(0,10), description:'Viajes'}));
+  });
+  lines.push('END:VCALENDAR');
+  return lines.join('\r\n');
+}
+
+// Disparador común cuando agregas algo con fecha
+async function onNewDatedItem({title, date, description, location}){
+  if(state.autoGoogle){
+    const ok = await addEventToGoogle({title, date, description, location});
+    if(!ok) console.warn('No se pudo crear en Google (¿sin sesión?)');
+  }
+  if(state.autoICS){
+    const one = [
+      'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MiVida//ES',
+      buildICSEvent({title, date, description, location}),
+      'END:VCALENDAR'
+    ].join('\r\n');
+    downloadText(`evento-${date}.ics`, one);
+  }
+}
+
+// PERFIL
+const perfilCard = document.querySelector('[data-key="perfil"]');
+$$('[data-key="perfil"] [data-field]').forEach(el=>{
+  const f = el.dataset.field;
+  el.value = state.perfil[f] || '';
+  el.addEventListener('input', ()=>{ state.perfil[f]=el.value; save(); });
+});
+
+// METAS
+const metasList = $("#metasList");
+const metaInput = $("#metaInput");
+function renderMetas(){
+  metasList.innerHTML='';
+  (state.metas.items||[]).forEach((m,i)=>{
+    const row = document.createElement('div');
+    row.className='row';
+    row.draggable = true;
+    row.innerHTML = `
+      <input class="input" value="${m.text}">
+      <input type="number" class="input" value="${m.progress||0}" min="0" max="100" style="max-width:120px">
+      <button class="btn">🗑️</button>
+    `;
+    const [txt,prg,del]=row.querySelectorAll('input,button');
+    txt.oninput=()=>{ m.text = txt.value; save(); };
+    prg.oninput=()=>{ m.progress = +prg.value; updateMetaProgress(); save(); };
+    del.onclick=()=>{ state.metas.items.splice(i,1); renderMetas(); updateMetaProgress(); save(); };
+    enableDrag(row, state.metas.items, i, renderMetas);
+    metasList.appendChild(row);
+  });
+}
+function updateMetaProgress(){
+  const arr = state.metas.items||[];
+  const avg = arr.length? Math.round(arr.reduce((a,b)=>a+(+b.progress||0),0)/arr.length) : 0;
+  $('[data-key="metas"] [data-field="progreso"]').value = avg;
+}
+$("#addMeta").onclick=()=>{
+  if(!metaInput.value.trim()) return;
+  state.metas.items.push({text: metaInput.value.trim(), progress:0});
+  metaInput.value=''; renderMetas(); updateMetaProgress(); save();
+};
+$('[data-key="metas"] [data-field="deadline"]').value = state.metas.deadline||'';
+$('[data-key="metas"] [data-field="deadline"]').oninput = (e)=>{ state.metas.deadline=e.target.value; save(); };
+$('[data-key="metas"] [data-field="progreso"]').value = state.metas.progreso||0;
+$('[data-key="metas"] [data-field="progreso"]').oninput = (e)=>{ state.metas.progreso = +e.target.value; save(); };
+renderMetas(); updateMetaProgress();
+
+// AGENDA
+const agendaTable = $("#agendaTable tbody");
+function renderAgenda(){
+  agendaTable.innerHTML='';
+  state.agenda.forEach((ev,i)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${ev.date}</td><td>${ev.text}</td><td><button class="btn">🗑️</button></td>`;
+    tr.querySelector('button').onclick=()=>{ state.agenda.splice(i,1); renderAgenda(); save(); };
+    agendaTable.appendChild(tr);
+  });
+}
+$("#addAgenda").onclick = async ()=>{
+  const d = $("#agendaDate").value || new Date().toISOString().slice(0,10);
+  const t = $("#agendaText").value.trim();
+  if(!t) return;
+  state.agenda.push({date:d, text:t});
+  $("#agendaText").value=''; renderAgenda(); save();
+  await onNewDatedItem({title:t, date:d, description:'Agenda'});
+};
+renderAgenda();
+
+// HÁBITOS
+const habitsList = $("#habitsList");
+function renderHabits(){
+  habitsList.innerHTML='';
+  state.habitos.forEach((h,i)=>{
+    const wrap = document.createElement('div');
+    wrap.className='row';
+    const grid = document.createElement('div');
+    grid.className='habits';
+    const name = document.createElement('input');
+    name.className='input'; name.value=h.name; name.style.gridColumn='1';
+    name.oninput=()=>{ h.name=name.value; save(); };
+    grid.appendChild(name);
+    const days = ['L','M','X','J','V','S','D'];
+    days.forEach((d,idx)=>{
+      const cell = document.createElement('div');
+      cell.className = 'day' + (h.days[idx]?' on':'');
+      cell.textContent=d;
+      cell.onclick=()=>{ h.days[idx]=!h.days[idx]; cell.classList.toggle('on'); save(); };
+      grid.appendChild(cell);
+    });
+    const del = document.createElement('button');
+    del.className='btn'; del.textContent='🗑️'; del.onclick=()=>{ state.habitos.splice(i,1); renderHabits(); save(); };
+    wrap.appendChild(grid); wrap.appendChild(del);
+    habitsList.appendChild(wrap);
+  });
+}
+$("#addHabit").onclick=()=>{
+  const v = $("#habitInput").value.trim(); if(!v) return;
+  state.habitos.push({name:v, days:[false,false,false,false,false,false,false]});
+  $("#habitInput").value=''; renderHabits(); save();
+};
+renderHabits();
+
+// FINANZAS
+const mesSelect = $("#mesSelect");
+const meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+meses.forEach((m,i)=>{ const o=document.createElement('option'); o.value=i; o.textContent=m; mesSelect.appendChild(o); });
+mesSelect.value = new Date().getMonth();
+function renderFin(){
+  const tb = $("#finTable tbody"); tb.innerHTML='';
+  let totalSaldo=0, totalIng=0;
+  Object.entries(state.finanzas).forEach(([mes, val])=>{
+    const saldo = (val.ingreso||0)-(val.gasto||0);
+    totalSaldo+=saldo; totalIng+= (val.ingreso||0);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${meses[mes]}</td>
+      <td>${(val.ingreso||0)}</td><td>${(val.gasto||0)}</td>
+      <td style="color:${saldo>=0?'var(--ok)':'var(--danger)'}">${saldo}</td>
+      <td><button class="btn">🗑️</button></td>`;
+    tr.querySelector('button').onclick=()=>{ delete state.finanzas[mes]; renderFin(); save(); };
+    tb.appendChild(tr);
+  });
+  $("#saldoTotal").textContent = totalSaldo;
+  $("#ahorroPct").textContent = totalIng? Math.round((totalSaldo/totalIng)*100)+'%' : '0%';
+}
+$("#addFin").onclick=()=>{
+  const mes = mesSelect.value;
+  const ing = +($("#ingreso").value||0);
+  const gas = +($("#gasto").value||0);
+  state.finanzas[mes] = {ingreso:ing, gasto:gas};
+  $("#ingreso").value=''; $("#gasto").value='';
+  renderFin(); save();
+};
+renderFin();
+
+// SALUD
+const aguaVal = $("#aguaVal");
+function updateAgua(){ aguaVal.textContent = state.salud.agua; }
+$("#aguaMas").onclick=()=>{ state.salud.agua++; updateAgua(); save(); };
+$("#aguaMenos").onclick=()=>{ state.salud.agua = Math.max(0, state.salud.agua-1); updateAgua(); save(); };
+$("#mood").value = state.salud.mood;
+$("#mood").oninput = (e)=>{ state.salud.mood = e.target.value; save(); };
+const saludNotas = $('[data-key="salud"] [data-field="saludNotas"]');
+saludNotas.value = state.salud.saludNotas||'';
+saludNotas.oninput = ()=>{ state.salud.saludNotas = saludNotas.value; save(); };
+updateAgua();
+
+// PROYECTOS (KANBAN)
+function addKanbanItem(text, col='todo'){
+  const item = {text}; state.proyectos[col].push(item); renderKanban(); save();
+}
+function renderKanban(){
+  ['todo','doing','done'].forEach(col=>{
+    const box = $('#'+col); box.innerHTML = `<h4>${col==='todo'?'Por hacer':col==='doing'?'En progreso':'Hecho'}</h4>`;
+    state.proyectos[col].forEach((it, idx)=>{
+      const row = document.createElement('div'); row.className='row'; row.draggable=true;
+      row.innerHTML = `<span style="flex:1">${it.text}</span>
+                       <button class="btn">🗑️</button>`;
+      row.querySelector('button').onclick=()=>{ state.proyectos[col].splice(idx,1); renderKanban(); save(); };
+      enableDrag(row, state.proyectos[col], idx, renderKanban);
+      ['todo','doing','done'].forEach(target=>{
+        $('#'+target).ondragover = e=>e.preventDefault();
+        $('#'+target).ondrop = e=>{
+          e.preventDefault();
+          if(e.dataTransfer && dragPayload){
+            const {from, i} = dragPayload;
+            const [moved] = state.proyectos[from].splice(i,1);
+            state.proyectos[target].push(moved);
+            dragPayload=null; renderKanban(); save();
+          }
+        };
+      });
+      box.appendChild(row);
+    });
+  });
+}
+$("#addProj").onclick=()=>{ const v=$("#projInput").value.trim(); if(!v) return; addKanbanItem(v,'todo'); $("#projInput").value=''; };
+renderKanban();
+
+// IDEAS
+const ideasEl = $('[data-key="ideas"] [data-field="ideas"]');
+ideasEl.value = state.ideas||'';
+ideasEl.oninput = ()=>{ state.ideas = ideasEl.value; save(); };
+
+// VIAJES
+function renderViajes(){
+  const tb = $("#viajeTable tbody"); tb.innerHTML='';
+  (state.viajes.destinos||[]).forEach((d,i)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML=`<td>${d.dest}</td><td>${d.fecha||''}</td><td><button class="btn">🗑️</button></td>`;
+    tr.querySelector('button').onclick=()=>{ state.viajes.destinos.splice(i,1); renderViajes(); save(); };
+    tb.appendChild(tr);
+  });
+  const pack = $("#packList"); pack.innerHTML='';
+  (state.viajes.pack||[]).forEach((p,i)=>{
+    const row = document.createElement('div'); row.className='row';
+    row.innerHTML=`<input type="checkbox" ${p.ok?'checked':''}>
+                   <input class="input" value="${p.text}">
+                   <button class="btn">🗑️</button>`;
+    const [chk,txt,del]=row.querySelectorAll('input,button');
+    chk.oninput=()=>{ p.ok=chk.checked; save(); };
+    txt.oninput=()=>{ p.text=txt.value; save(); };
+    del.onclick=()=>{ state.viajes.pack.splice(i,1); renderViajes(); save(); };
+    pack.appendChild(row);
+  });
+}
+$("#addViaje").onclick = async ()=>{
+  const dest = $("#destInput").value.trim(); if(!dest) return;
+  const fecha = $("#fechaViaje").value || new Date().toISOString().slice(0,10);
+  state.viajes.destinos.push({dest, fecha}); $("#destInput").value=''; $("#fechaViaje").value='';
+  renderViajes(); save();
+  await onNewDatedItem({title:`Viaje: ${dest}`, date:fecha, description:'Viajes', location:dest});
+};
+$("#addPack").onclick=()=>{
+  const v = $("#packInput").value.trim(); if(!v) return;
+  (state.viajes.pack ||= []).push({text:v, ok:false}); $("#packInput").value='';
+  renderViajes(); save();
+};
+renderViajes();
+
+// CONTACTOS
+function renderContact(){
+  const tb = $("#contactTable tbody"); tb.innerHTML='';
+  state.contactos.forEach((c,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td contenteditable="true">${c.name}</td><td contenteditable="true">${c.info}</td><td><button class="btn">🗑️</button></td>`;
+    const [n,i2,btn]=tr.querySelectorAll('td,button');
+    n.oninput=()=>{ c.name=n.textContent.trim(); save(); };
+    i2.oninput=()=>{ c.info=i2.textContent.trim(); save(); };
+    btn.onclick=()=>{ state.contactos.splice(i,1); renderContact(); save(); };
+    tb.appendChild(tr);
+  });
+}
+$("#addContact").onclick=()=>{
+  const n=$("#contactName").value.trim(), info=$("#contactInfo").value.trim(); if(!n && !info) return;
+  state.contactos.push({name:n, info}); $("#contactName").value=''; $("#contactInfo").value='';
+  renderContact(); save();
+};
+renderContact();
+
+// DOCUMENTOS
+function renderDocs(){
+  const list = $("#docList"); list.innerHTML='';
+  (state.docs||[]).forEach((d,i)=>{
+    const row = document.createElement('div'); row.className='row';
+    row.innerHTML=`<span style="flex:1">${d.title}</span>
+                   <a class="btn" href="${d.url}" target="_blank" rel="noopener">🔗 Abrir</a>
+                   <button class="btn">🗑️</button>`;
+    row.querySelector('button').onclick=()=>{ state.docs.splice(i,1); renderDocs(); save(); };
+    list.appendChild(row);
+  });
+}
+$("#addDoc").onclick=()=>{
+  const t=$("#docTitle").value.trim(), u=$("#docUrl").value.trim(); if(!t||!u) return;
+  (state.docs||=[]).push({title:t, url:u}); $("#docTitle").value=''; $("#docUrl").value='';
+  renderDocs(); save();
+};
+renderDocs();
+
+// DAILY
+function renderDaily(){
+  const list = $("#dailyList"); list.innerHTML='';
+  (state.daily||[]).forEach((d,i)=>{
+    const row = document.createElement('div'); row.className='row';
+    row.innerHTML=`<input type="checkbox" ${d.ok?'checked':''}>
+                   <input class="input" value="${d.text}">
+                   <button class="btn">🗑️</button>`;
+    const [chk,txt,del]=row.querySelectorAll('input,button');
+    chk.oninput=()=>{ d.ok=chk.checked; save(); };
+    txt.oninput=()=>{ d.text=txt.value; save(); };
+    del.onclick=()=>{ state.daily.splice(i,1); renderDaily(); save(); };
+    list.appendChild(row);
+  });
+}
+$("#addDaily").onclick=()=>{
+  const v=$("#dailyInput").value.trim(); if(!v) return;
+  (state.daily||=[]).push({text:v, ok:false}); $("#dailyInput").value='';
+  renderDaily(); save();
+};
+renderDaily();
+
+// NOTAS
+function renderNotes(){
+  const grid = $("#notes"); grid.innerHTML='';
+  (state.notas||[]).forEach((n,i)=>{
+    const div = document.createElement('div'); div.className='note'; div.contentEditable=true; div.textContent=n;
+    div.oninput=()=>{ state.notas[i]=div.textContent; save(); };
+    grid.appendChild(div);
+  });
+}
+$("#addNote").onclick=()=>{ (state.notas||=[]).push('Nueva nota…'); renderNotes(); save(); };
+$("#clearNotes").onclick=()=>{ if(confirm('¿Borrar todas las notas?')){ state.notas=[]; renderNotes(); save(); } };
+renderNotes();
+
+// GENERIC contenteditable binders
+$$('[data-field]').forEach(el=>{
+  if(el.tagName==='TEXTAREA' && el.dataset.field==='ideas') return; // handled
+});
+
+// DRAG & DROP helper
+let dragPayload=null;
+function enableDrag(el, arr, idx, rerender){
+  el.addEventListener('dragstart', (e)=>{ dragPayload={fromArr:arr, fromIndex:idx}; e.dataTransfer.setData('text/plain','x'); });
+  el.addEventListener('dragover', e=>e.preventDefault());
+  el.addEventListener('drop', e=>{
+    e.preventDefault();
+    if(!dragPayload) return;
+    const from = dragPayload.fromArr, i = dragPayload.fromIndex;
+    const j = idx;
+    const [moved] = from.splice(i,1);
+    arr.splice(j,0,moved);
+    dragPayload=null; rerender(); save();
+  });
+}
+Object.defineProperty(window, 'dragPayload', {
+  get(){ return dragPayload? {from: findKanbanColumn(dragPayload.fromArr), i: dragPayload.fromIndex } : null; }
+});
+function findKanbanColumn(ref){
+  for(const k of ['todo','doing','done']) if(state.proyectos[k]===ref) return k;
+  return 'todo';
+}
+
+})();
+</script>
+</body>
+</html>
+<!-- partial -->
+  
+</body>
+</html>
